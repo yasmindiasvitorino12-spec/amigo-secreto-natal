@@ -46,10 +46,8 @@ function decodificar(token) {
 }
 
 
-// LER REGRAS ESPECIAIS
+// REGRAS ESPECIAIS FIXAS
 function lerRegras(nomes) {
-
-    const texto = document.getElementById("regras").value.trim();
 
     const regras = {};
     const nomesMap = new Map();
@@ -58,60 +56,19 @@ function lerRegras(nomes) {
         nomesMap.set(normalizar(nome), nome);
     });
 
-    if (!texto) return regras;
+    const regrasFixas = [
+        ["Pietro", "Yasmin"],
+        ["Yasmin", "Pietro"]
+    ];
 
-    const linhas = texto.split("\n");
-
-    for (const linha of linhas) {
-
-        if (!linha.trim()) continue;
-
-        const partes = linha.split(">");
-
-        if (partes.length !== 2) {
-            throw new Error(
-                "Use o formato: Quem tira > Quem recebe."
-            );
-        }
-
-        const origemDigitada = partes[0].trim();
-        const destinoDigitado = partes[1].trim();
+    for (const [origemDigitada, destinoDigitado] of regrasFixas) {
 
         const origem = nomesMap.get(normalizar(origemDigitada));
         const destino = nomesMap.get(normalizar(destinoDigitado));
 
-        if (!origem || !destino) {
-            throw new Error(
-                `O nome "${origemDigitada}" ou "${destinoDigitado}" não está na lista.`
-            );
+        if (origem && destino) {
+            regras[origem] = destino;
         }
-
-        if (normalizar(origem) === normalizar(destino)) {
-            throw new Error("Ninguém pode tirar a si mesmo.");
-        }
-
-        if (
-            Object.prototype.hasOwnProperty.call(regras, origem) &&
-            regras[origem] !== destino
-        ) {
-            throw new Error(
-                `Existe mais de uma regra para ${origem}.`
-            );
-        }
-
-        const destinoDuplicado = Object.entries(regras).some(
-            ([outraOrigem, outroDestino]) =>
-                normalizar(outroDestino) === normalizar(destino) &&
-                normalizar(outraOrigem) !== normalizar(origem)
-        );
-
-        if (destinoDuplicado) {
-            throw new Error(
-                `${destino} está sendo destinado duas vezes nas regras.`
-            );
-        }
-
-        regras[origem] = destino;
     }
 
     return regras;
@@ -133,12 +90,12 @@ function realizarSorteio(nomes, regras) {
         destinosUsados.add(normalizar(destino));
     }
 
-    // Participantes que ainda não possuem destino
+    // Participantes sem destino definido
     const restantes = nomes.filter(
         nome => !Object.prototype.hasOwnProperty.call(sorteados, nome)
     );
 
-    // Destinos ainda não utilizados
+    // Destinos ainda disponíveis
     const destinos = nomes.filter(
         nome => !destinosUsados.has(normalizar(nome))
     );
@@ -210,6 +167,7 @@ function criarLinks() {
         return;
     }
 
+    // Verificar nomes repetidos
     const nomesUnicos = new Set(
         nomes.map(normalizar)
     );
@@ -220,20 +178,15 @@ function criarLinks() {
         return;
     }
 
-    let regras;
+    // Aplicar regras especiais
+    const regras = lerRegras(nomes);
 
-    try {
-        regras = lerRegras(nomes);
-    } catch (erro) {
-        mensagem.textContent = erro.message;
-        return;
-    }
-
+    // Realizar sorteio
     const sorteio = realizarSorteio(nomes, regras);
 
     if (!sorteio) {
         mensagem.textContent =
-            "Não foi possível realizar o sorteio. Verifique as regras.";
+            "Não foi possível realizar o sorteio. Verifique os participantes.";
         return;
     }
 
@@ -242,6 +195,7 @@ function criarLinks() {
 
     const baseURL = window.location.href.split("#")[0];
 
+    // Criar link individual
     nomes.forEach(nome => {
 
         const dados = {
@@ -305,6 +259,7 @@ function mostrarParticipante() {
     link.textContent = pessoa.link;
     link.style.wordBreak = "break-all";
 
+    // COPIAR LINK
     const botaoCopiar = document.createElement("button");
     botaoCopiar.className = "btn btn-outline-danger mt-2 me-2";
     botaoCopiar.textContent = "Copiar link";
@@ -319,6 +274,7 @@ function mostrarParticipante() {
         }
     };
 
+    // ENVIAR PELO WHATSAPP
     const botaoWhatsApp = document.createElement("button");
     botaoWhatsApp.className = "btn btn-success mt-2";
     botaoWhatsApp.textContent = "Enviar pelo WhatsApp";
@@ -344,6 +300,7 @@ function mostrarParticipante() {
 
     cartao.appendChild(div);
 
+    // FINAL DO SORTEIO
     if (participanteAtual === linksGerados.length - 1) {
 
         botaoProximo.textContent = "Sorteio finalizado!";
@@ -355,6 +312,7 @@ function mostrarParticipante() {
         botaoProximo.disabled = false;
     }
 
+    // AVANÇAR
     botaoProximo.onclick = () => {
 
         if (participanteAtual < linksGerados.length - 1) {
@@ -365,7 +323,7 @@ function mostrarParticipante() {
 }
 
 
-// EVENTO DO SORTEIO
+// BOTÃO SORTEAR
 botaoSortear.addEventListener("click", criarLinks);
 
 
@@ -425,3 +383,4 @@ function verificarLink() {
 
 // INICIALIZAÇÃO
 verificarLink();
+

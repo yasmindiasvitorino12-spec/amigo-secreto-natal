@@ -1,4 +1,5 @@
 
+// ELEMENTOS DO HTML
 const botaoSortear = document.getElementById("botaoSortear");
 const botaoNovo = document.getElementById("botaoNovo");
 const mensagem = document.getElementById("mensagem");
@@ -45,7 +46,7 @@ function decodificar(token) {
 }
 
 
-// REGRAS FIXAS
+// REGRAS ESPECIAIS
 function lerRegras(nomes) {
     const regras = {};
     const nomesMap = new Map();
@@ -77,6 +78,7 @@ function realizarSorteio(nomes, regras) {
     const sorteados = {};
     const destinosUsados = new Set();
 
+    // Aplicar regras fixas
     for (const origem in regras) {
         const destino = regras[origem];
 
@@ -84,10 +86,12 @@ function realizarSorteio(nomes, regras) {
         destinosUsados.add(normalizar(destino));
     }
 
+    // Participantes restantes
     const restantes = nomes.filter(
         nome => !Object.prototype.hasOwnProperty.call(sorteados, nome)
     );
 
+    // Destinos disponíveis
     const destinos = nomes.filter(
         nome => !destinosUsados.has(normalizar(nome))
     );
@@ -144,16 +148,19 @@ function criarLinks() {
         .map(nome => nome.trim())
         .filter(nome => nome !== "");
 
+    // VERIFICAR GRUPO
     if (!grupo) {
         mensagem.textContent = "Digite o nome do grupo.";
         return;
     }
 
+    // VERIFICAR PARTICIPANTES
     if (nomes.length < 2) {
         mensagem.textContent = "É necessário pelo menos 2 participantes.";
         return;
     }
 
+    // VERIFICAR NOMES REPETIDOS
     const nomesUnicos = new Set(nomes.map(normalizar));
 
     if (nomesUnicos.size !== nomes.length) {
@@ -161,7 +168,10 @@ function criarLinks() {
         return;
     }
 
+    // REGRAS FIXAS
     const regras = lerRegras(nomes);
+
+    // SORTEIO
     const sorteio = realizarSorteio(nomes, regras);
 
     if (!sorteio) {
@@ -174,6 +184,7 @@ function criarLinks() {
 
     const baseURL = window.location.href.split("#")[0];
 
+    // CRIAR LINKS INDIVIDUAIS
     nomes.forEach(nome => {
         const dados = {
             grupo: grupo,
@@ -190,8 +201,10 @@ function criarLinks() {
         });
     });
 
+    // LIMPAR ÁREA
     listaLinks.innerHTML = "";
 
+    // MOSTRAR RESULTADOS
     areaOrganizador.hidden = true;
     resultados.hidden = false;
     revelacao.hidden = true;
@@ -209,7 +222,7 @@ function criarLinks() {
 }
 
 
-// MOSTRAR UM PARTICIPANTE
+// MOSTRAR PARTICIPANTE
 function mostrarParticipante() {
     const cartao = document.getElementById("cartaoParticipante");
     const botaoProximo = document.getElementById("botaoProximo");
@@ -221,22 +234,25 @@ function mostrarParticipante() {
     const div = document.createElement("div");
     div.className = "link-pessoa";
 
+    // PROGRESSO
     const progresso = document.createElement("p");
     progresso.className = "text-muted";
     progresso.textContent =
         `Participante ${participanteAtual + 1} de ${linksGerados.length}`;
 
+    // NOME
     const titulo = document.createElement("h3");
     titulo.textContent = pessoa.nome;
 
     const legenda = document.createElement("p");
     legenda.textContent = "Link individual:";
 
+    // LINK
     const link = document.createElement("p");
     link.textContent = pessoa.link;
     link.style.wordBreak = "break-all";
 
-    // COPIAR LINK
+    // BOTÃO COPIAR
     const botaoCopiar = document.createElement("button");
     botaoCopiar.className = "btn btn-outline-danger mt-2 me-2";
     botaoCopiar.textContent = "Copiar link";
@@ -250,7 +266,7 @@ function mostrarParticipante() {
         }
     };
 
-    // WHATSAPP
+    // BOTÃO WHATSAPP
     const botaoWhatsApp = document.createElement("button");
     botaoWhatsApp.className = "btn btn-success mt-2";
     botaoWhatsApp.textContent = "Enviar pelo WhatsApp";
@@ -263,4 +279,94 @@ function mostrarParticipante() {
         window.open(`https://wa.me/?text=${texto}`, "_blank");
     };
 
-    div.appendChild(progres
+    // MONTAR CARTÃO
+    div.appendChild(progresso);
+    div.appendChild(titulo);
+    div.appendChild(legenda);
+    div.appendChild(link);
+    div.appendChild(botaoCopiar);
+    div.appendChild(botaoWhatsApp);
+
+    cartao.appendChild(div);
+
+    // FINAL DO SORTEIO
+    if (participanteAtual === linksGerados.length - 1) {
+        botaoProximo.textContent = "Sorteio finalizado!";
+        botaoProximo.disabled = true;
+    } else {
+        botaoProximo.textContent = "Próximo participante →";
+        botaoProximo.disabled = false;
+    }
+
+    // AVANÇAR
+    botaoProximo.onclick = () => {
+        if (participanteAtual < linksGerados.length - 1) {
+            participanteAtual++;
+            mostrarParticipante();
+        }
+    };
+}
+
+
+// BOTÃO SORTEAR
+botaoSortear.addEventListener("click", criarLinks);
+
+
+// BOTÃO NOVO SORTEIO
+botaoNovo.addEventListener("click", () => {
+    resultados.hidden = true;
+    areaOrganizador.hidden = false;
+    revelacao.hidden = true;
+
+    listaLinks.innerHTML = "";
+    mensagem.textContent = "";
+
+    linksGerados = [];
+    participanteAtual = 0;
+
+    window.location.hash = "";
+});
+
+
+// REVELAÇÃO INDIVIDUAL
+function verificarLink() {
+    const hash = window.location.hash;
+
+    if (!hash.startsWith("#/")) {
+        return;
+    }
+
+    try {
+        const token = hash.substring(2);
+        const dados = decodificar(token);
+
+        areaOrganizador.hidden = true;
+        resultados.hidden = true;
+        revelacao.hidden = false;
+
+        resultadoIndividual.innerHTML = "";
+
+        const titulo = document.createElement("h2");
+        titulo.textContent = `Olá, ${dados.pessoa}! 🎄`;
+
+        const texto = document.createElement("p");
+        texto.textContent = `${dados.pessoa}, você tirou:`;
+
+        const nome = document.createElement("div");
+        nome.className = "nome-sorteado";
+        nome.textContent = dados.amigo;
+
+        resultadoIndividual.appendChild(titulo);
+        resultadoIndividual.appendChild(texto);
+        resultadoIndividual.appendChild(nome);
+
+    } catch (erro) {
+        areaOrganizador.hidden = false;
+        resultados.hidden = true;
+        revelacao.hidden = true;
+    }
+}
+
+
+// INICIALIZAÇÃO
+verificarLink();

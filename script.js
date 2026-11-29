@@ -3,12 +3,11 @@ const botaoSortear = document.getElementById("botaoSortear");
 const botaoNovo = document.getElementById("botaoNovo");
 const mensagem = document.getElementById("mensagem");
 
-const areaOrganizador = document.getElementById("areaOrganizador");
+const areaOrganizador = document.getElementById("organizador");
 const resultados = document.getElementById("resultados");
 const listaLinks = document.getElementById("listaLinks");
 
 const revelacao = document.getElementById("revelacao");
-const tituloPessoa = document.getElementById("tituloPessoa");
 const resultadoIndividual = document.getElementById("resultadoIndividual");
 
 let linksGerados = [];
@@ -46,9 +45,8 @@ function decodificar(token) {
 }
 
 
-// REGRAS ESPECIAIS FIXAS
+// REGRAS FIXAS
 function lerRegras(nomes) {
-
     const regras = {};
     const nomesMap = new Map();
 
@@ -62,7 +60,6 @@ function lerRegras(nomes) {
     ];
 
     for (const [origemDigitada, destinoDigitado] of regrasFixas) {
-
         const origem = nomesMap.get(normalizar(origemDigitada));
         const destino = nomesMap.get(normalizar(destinoDigitado));
 
@@ -77,25 +74,20 @@ function lerRegras(nomes) {
 
 // REALIZAR SORTEIO
 function realizarSorteio(nomes, regras) {
-
     const sorteados = {};
     const destinosUsados = new Set();
 
-    // Aplicar regras fixas
     for (const origem in regras) {
-
         const destino = regras[origem];
 
         sorteados[origem] = destino;
         destinosUsados.add(normalizar(destino));
     }
 
-    // Participantes sem destino definido
     const restantes = nomes.filter(
         nome => !Object.prototype.hasOwnProperty.call(sorteados, nome)
     );
 
-    // Destinos ainda disponíveis
     const destinos = nomes.filter(
         nome => !destinosUsados.has(normalizar(nome))
     );
@@ -103,7 +95,6 @@ function realizarSorteio(nomes, regras) {
     const ordem = embaralhar(restantes);
 
     function resolver(indice) {
-
         if (indice === ordem.length) {
             return true;
         }
@@ -112,7 +103,6 @@ function realizarSorteio(nomes, regras) {
         const possibilidades = embaralhar(destinos);
 
         for (const destino of possibilidades) {
-
             if (destinosUsados.has(normalizar(destino))) {
                 continue;
             }
@@ -143,11 +133,9 @@ function realizarSorteio(nomes, regras) {
 }
 
 
-// CRIAR LINKS INDIVIDUAIS
+// CRIAR LINKS
 function criarLinks() {
-
     mensagem.textContent = "";
-    mensagem.className = "mt-3";
 
     const grupo = document.getElementById("nomeGrupo").value.trim();
 
@@ -162,31 +150,22 @@ function criarLinks() {
     }
 
     if (nomes.length < 2) {
-        mensagem.textContent =
-            "É necessário pelo menos 2 participantes.";
+        mensagem.textContent = "É necessário pelo menos 2 participantes.";
         return;
     }
 
-    // Verificar nomes repetidos
-    const nomesUnicos = new Set(
-        nomes.map(normalizar)
-    );
+    const nomesUnicos = new Set(nomes.map(normalizar));
 
     if (nomesUnicos.size !== nomes.length) {
-        mensagem.textContent =
-            "Existem nomes repetidos na lista.";
+        mensagem.textContent = "Existem nomes repetidos na lista.";
         return;
     }
 
-    // Aplicar regras especiais
     const regras = lerRegras(nomes);
-
-    // Realizar sorteio
     const sorteio = realizarSorteio(nomes, regras);
 
     if (!sorteio) {
-        mensagem.textContent =
-            "Não foi possível realizar o sorteio. Verifique os participantes.";
+        mensagem.textContent = "Não foi possível realizar o sorteio.";
         return;
     }
 
@@ -195,9 +174,7 @@ function criarLinks() {
 
     const baseURL = window.location.href.split("#")[0];
 
-    // Criar link individual
     nomes.forEach(nome => {
-
         const dados = {
             grupo: grupo,
             pessoa: nome,
@@ -215,8 +192,9 @@ function criarLinks() {
 
     listaLinks.innerHTML = "";
 
-    areaOrganizador.classList.add("d-none");
-    resultados.classList.remove("d-none");
+    areaOrganizador.hidden = true;
+    resultados.hidden = false;
+    revelacao.hidden = true;
 
     listaLinks.innerHTML = `
         <div id="cartaoParticipante"></div>
@@ -231,9 +209,8 @@ function criarLinks() {
 }
 
 
-// MOSTRAR UM PARTICIPANTE POR VEZ
+// MOSTRAR UM PARTICIPANTE
 function mostrarParticipante() {
-
     const cartao = document.getElementById("cartaoParticipante");
     const botaoProximo = document.getElementById("botaoProximo");
 
@@ -265,7 +242,6 @@ function mostrarParticipante() {
     botaoCopiar.textContent = "Copiar link";
 
     botaoCopiar.onclick = async () => {
-
         try {
             await navigator.clipboard.writeText(pessoa.link);
             botaoCopiar.textContent = "Link copiado!";
@@ -274,113 +250,17 @@ function mostrarParticipante() {
         }
     };
 
-    // ENVIAR PELO WHATSAPP
+    // WHATSAPP
     const botaoWhatsApp = document.createElement("button");
     botaoWhatsApp.className = "btn btn-success mt-2";
     botaoWhatsApp.textContent = "Enviar pelo WhatsApp";
 
     botaoWhatsApp.onclick = () => {
-
         const texto = encodeURIComponent(
             `Olá, ${pessoa.nome}! 🎄 Acesse seu link do amigo secreto: ${pessoa.link}`
         );
 
-        window.open(
-            `https://wa.me/?text=${texto}`,
-            "_blank"
-        );
+        window.open(`https://wa.me/?text=${texto}`, "_blank");
     };
 
-    div.appendChild(progresso);
-    div.appendChild(titulo);
-    div.appendChild(legenda);
-    div.appendChild(link);
-    div.appendChild(botaoCopiar);
-    div.appendChild(botaoWhatsApp);
-
-    cartao.appendChild(div);
-
-    // FINAL DO SORTEIO
-    if (participanteAtual === linksGerados.length - 1) {
-
-        botaoProximo.textContent = "Sorteio finalizado!";
-        botaoProximo.disabled = true;
-
-    } else {
-
-        botaoProximo.textContent = "Próximo participante →";
-        botaoProximo.disabled = false;
-    }
-
-    // AVANÇAR
-    botaoProximo.onclick = () => {
-
-        if (participanteAtual < linksGerados.length - 1) {
-            participanteAtual++;
-            mostrarParticipante();
-        }
-    };
-}
-
-
-// BOTÃO SORTEAR
-botaoSortear.addEventListener("click", criarLinks);
-
-
-// REINICIAR
-botaoNovo.addEventListener("click", () => {
-
-    resultados.classList.add("d-none");
-    areaOrganizador.classList.remove("d-none");
-
-    listaLinks.innerHTML = "";
-
-    linksGerados = [];
-    participanteAtual = 0;
-});
-
-
-// PÁGINA DE REVELAÇÃO INDIVIDUAL
-function verificarLink() {
-
-    const hash = window.location.hash;
-
-    if (!hash.startsWith("#/")) {
-        return;
-    }
-
-    try {
-
-        const token = hash.substring(2);
-        const dados = decodificar(token);
-
-        areaOrganizador.classList.add("d-none");
-        resultados.classList.add("d-none");
-        revelacao.classList.remove("d-none");
-
-        tituloPessoa.textContent =
-            `Olá, ${dados.pessoa}! 🎄`;
-
-        resultadoIndividual.innerHTML = "";
-
-        const texto = document.createElement("p");
-        texto.textContent = `${dados.pessoa}, você tirou:`;
-
-        const nome = document.createElement("div");
-        nome.className = "nome-sorteado";
-        nome.textContent = dados.amigo;
-
-        resultadoIndividual.appendChild(texto);
-        resultadoIndividual.appendChild(nome);
-
-    } catch (erro) {
-
-        areaOrganizador.classList.remove("d-none");
-        revelacao.classList.add("d-none");
-    }
-}
-
-
-// INICIALIZAÇÃO
-verificarLink();
-
+    div.appendChild(progres

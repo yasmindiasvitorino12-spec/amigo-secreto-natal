@@ -1,4 +1,5 @@
 
+
 // ELEMENTOS DO HTML
 const botaoSortear = document.getElementById("botaoSortear");
 const botaoNovo = document.getElementById("botaoNovo");
@@ -46,57 +47,12 @@ function decodificar(token) {
 }
 
 
-// REGRAS ESPECIAIS
-function lerRegras(nomes) {
-    const regras = {};
-    const nomesMap = new Map();
-
-    nomes.forEach(nome => {
-        nomesMap.set(normalizar(nome), nome);
-    });
-
-    const regrasFixas = [
-        ["Pietro", "Yasmin"],
-        ["Yasmin", "Pietro"]
-    ];
-
-    for (const [origemDigitada, destinoDigitado] of regrasFixas) {
-        const origem = nomesMap.get(normalizar(origemDigitada));
-        const destino = nomesMap.get(normalizar(destinoDigitado));
-
-        if (origem && destino) {
-            regras[origem] = destino;
-        }
-    }
-
-    return regras;
-}
-
-
-// REALIZAR SORTEIO
-function realizarSorteio(nomes, regras) {
+// REALIZAR SORTEIO ALEATÓRIO
+function realizarSorteio(nomes) {
     const sorteados = {};
     const destinosUsados = new Set();
 
-    // Aplicar regras fixas
-    for (const origem in regras) {
-        const destino = regras[origem];
-
-        sorteados[origem] = destino;
-        destinosUsados.add(normalizar(destino));
-    }
-
-    // Participantes restantes
-    const restantes = nomes.filter(
-        nome => !Object.prototype.hasOwnProperty.call(sorteados, nome)
-    );
-
-    // Destinos disponíveis
-    const destinos = nomes.filter(
-        nome => !destinosUsados.has(normalizar(nome))
-    );
-
-    const ordem = embaralhar(restantes);
+    const ordem = embaralhar(nomes);
 
     function resolver(indice) {
         if (indice === ordem.length) {
@@ -104,13 +60,14 @@ function realizarSorteio(nomes, regras) {
         }
 
         const origem = ordem[indice];
-        const possibilidades = embaralhar(destinos);
+        const possibilidades = embaralhar(nomes);
 
         for (const destino of possibilidades) {
             if (destinosUsados.has(normalizar(destino))) {
                 continue;
             }
 
+            // NINGUÉM TIRA A SI MESMO
             if (normalizar(origem) === normalizar(destino)) {
                 continue;
             }
@@ -168,11 +125,8 @@ function criarLinks() {
         return;
     }
 
-    // REGRAS FIXAS
-    const regras = lerRegras(nomes);
-
-    // SORTEIO
-    const sorteio = realizarSorteio(nomes, regras);
+    // REALIZAR SORTEIO
+    const sorteio = realizarSorteio(nomes);
 
     if (!sorteio) {
         mensagem.textContent = "Não foi possível realizar o sorteio.";
